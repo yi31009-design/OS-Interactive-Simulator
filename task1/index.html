@@ -1,16 +1,372 @@
+
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <title>CPU Scheduling</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPU Scheduling Simulator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, "Microsoft JhengHei", sans-serif;
+    background: #0b1120;
+    color: white;
+    margin: 0;
+    padding: 30px 15px;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+}
+
+h1 {
+    color: #60a5fa;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #aab8cc;
+    margin-bottom: 35px;
+}
+
+.panel {
+    background: #172238;
+    border: 1px solid #30415e;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+}
+
+h2 {
+    color: #60a5fa;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: center;
+    border-bottom: 1px solid #30415e;
+}
+
+input {
+    width: 90%;
+    padding: 9px;
+    background: #0b1120;
+    color: white;
+    border: 1px solid #526783;
+    border-radius: 6px;
+}
+
+button {
+    padding: 11px 18px;
+    margin: 12px 5px 0 0;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #3b82f6;
+}
+
+.remove {
+    background: #b91c1c;
+}
+
+.gantt {
+    display: flex;
+    margin-top: 25px;
+    overflow-x: auto;
+}
+
+.block {
+    min-width: 65px;
+    flex: 1;
+    background: #2563eb;
+    border: 1px solid #93c5fd;
+    padding: 20px 8px;
+    text-align: center;
+}
+
+.times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    color: #aab8cc;
+}
+
+.result {
+    color: #4ade80;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.back {
+    color: #93c5fd;
+    display: inline-block;
+    margin-bottom: 20px;
+}
+
+</style>
 </head>
+
 <body>
+<div class="container">
 
-    <h1>Task 1：CPU 排程模擬器</h1>
+<a class="back" href="../index.html">← 返回首頁</a>
 
-    <p>CPU 排程模擬器開發中</p>
+<h1>CPU Scheduling Simulator</h1>
+<p class="subtitle">作業系統 CPU 排程互動模擬器</p>
 
-    <a href="../index.html">返回首頁</a>
+<div class="panel">
+    <h2>Process Input</h2>
+    <p>輸入每個程序的到達時間與執行時間。</p>
 
+    <table>
+        <thead>
+            <tr>
+                <th>Process</th>
+                <th>Arrival Time</th>
+                <th>Burst Time</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+
+        <tbody id="processTable">
+            <tr>
+                <td>P1</td>
+                <td><input type="number" min="0" value="0" class="arrival"></td>
+                <td><input type="number" min="1" value="5" class="burst"></td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>P2</td>
+                <td><input type="number" min="0" value="1" class="arrival"></td>
+                <td><input type="number" min="1" value="3" class="burst"></td>
+                <td>-</td>
+            </tr>
+            <tr>
+                <td>P3</td>
+                <td><input type="number" min="0" value="2" class="arrival"></td>
+                <td><input type="number" min="1" value="2" class="burst"></td>
+                <td>-</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <button onclick="addProcess()">+ 新增 Process</button>
+    <button onclick="runFCFS()">執行 FCFS</button>
+</div>
+
+<div class="panel">
+    <h2>Gantt Chart</h2>
+    <div id="gantt" class="gantt">
+        尚未執行排程
+    </div>
+    <div id="times" class="times"></div>
+</div>
+
+<div class="panel">
+    <h2>Scheduling Results</h2>
+    <div id="details">等待執行排程...</div>
+    <p>Average Waiting Time：</p>
+    <div id="average" class="result">--</div>
+</div>
+
+</div>
+
+<script>
+
+let processCount = 3;
+
+// 新增程序
+function addProcess() {
+    processCount++;
+
+    const table = document.getElementById("processTable");
+
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+        <td>P${processCount}</td>
+        <td><input type="number" min="0" value="0" class="arrival"></td>
+        <td><input type="number" min="1" value="1" class="burst"></td>
+        <td>
+            <button class="remove" onclick="this.closest('tr').remove()">
+                刪除
+            </button>
+        </td>
+    `;
+
+    table.appendChild(row);
+}
+
+// FCFS 排程演算法
+function runFCFS() {
+
+    const rows = document.querySelectorAll("#processTable tr");
+
+    let processes = [];
+
+    for (const row of rows) {
+
+        const name = row.cells[0].textContent;
+        const arrival = Number(row.querySelector(".arrival").value);
+        const burst = Number(row.querySelector(".burst").value);
+
+        if (
+            row.querySelector(".arrival").value === "" ||
+            row.querySelector(".burst").value === "" ||
+            !Number.isInteger(arrival) ||
+            !Number.isInteger(burst) ||
+            arrival < 0 ||
+            burst <= 0
+        ) {
+            alert("請輸入有效的非負整數到達時間及正整數執行時間！");
+            return;
+        }
+
+        processes.push({
+            name,
+            arrival,
+            burst
+        });
+    }
+
+    if (processes.length === 0) {
+        alert("至少需要一個 Process！");
+        return;
+    }
+
+    // 按照 Arrival Time 排序
+    processes.sort((a, b) => a.arrival - b.arrival);
+
+    let currentTime = 0;
+    let totalWaiting = 0;
+    let results = [];
+
+    for (const p of processes) {
+
+        // CPU 如果沒有程序，就等待下一個程序到達
+        if (currentTime < p.arrival) {
+            currentTime = p.arrival;
+        }
+
+        const start = currentTime;
+        const finish = start + p.burst;
+        const waiting = start - p.arrival;
+
+        totalWaiting += waiting;
+
+        results.push({
+            ...p,
+            start,
+            finish,
+            waiting
+        });
+
+        currentTime = finish;
+    }
+
+    showResults(results, totalWaiting);
+}
+
+// 顯示結果
+function showResults(results, totalWaiting) {
+
+    const gantt = document.getElementById("gantt");
+    const times = document.getElementById("times");
+    const details = document.getElementById("details");
+
+    gantt.innerHTML = "";
+    times.innerHTML = "";
+    details.innerHTML = "";
+
+    let previousFinish = 0;
+
+    results.forEach(p => {
+
+        // CPU 閒置時間
+        if (p.start > previousFinish) {
+            const idle = document.createElement("div");
+            idle.className = "block";
+            idle.style.background = "#64748b";
+            idle.textContent = "IDLE";
+            idle.style.flex = p.start - previousFinish;
+            gantt.appendChild(idle);
+        }
+
+        const block = document.createElement("div");
+        block.className = "block";
+        block.style.flex = p.burst;
+        block.textContent = p.name;
+
+        gantt.appendChild(block);
+
+        previousFinish = p.finish;
+    });
+
+    // 顯示甘特圖時間刻度
+    let timePoints = [results[0].start];
+
+    results.forEach(p => {
+        if (p.start > timePoints[timePoints.length - 1]) {
+            timePoints.push(p.start);
+        }
+        timePoints.push(p.finish);
+    });
+
+    timePoints.forEach(t => {
+        const span = document.createElement("span");
+        span.textContent = t;
+        times.appendChild(span);
+    });
+
+    // 顯示等待時間
+    let html = `
+        <table>
+            <tr>
+                <th>Process</th>
+                <th>Start Time</th>
+                <th>Finish Time</th>
+                <th>Waiting Time</th>
+            </tr>
+    `;
+
+    results.forEach(p => {
+        html += `
+            <tr>
+                <td>${p.name}</td>
+                <td>${p.start}</td>
+                <td>${p.finish}</td>
+                <td>${p.waiting}</td>
+            </tr>
+        `;
+    });
+
+    html += "</table>";
+
+    details.innerHTML = html;
+
+    const average = totalWaiting / results.length;
+
+    document.getElementById("average").textContent =
+        average.toFixed(2);
+}
+
+</script>
 </body>
 </html>
