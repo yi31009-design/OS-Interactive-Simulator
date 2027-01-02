@@ -346,20 +346,40 @@ function showResults(results, totalWaiting) {
         previousFinish = p.finish;
     });
 
-    // 顯示甘特圖時間刻度
-    let timePoints = [];
-    
-    if (results.length > 0) {
-        timePoints.push(results[0].start);
-    
-        results.forEach(p => {
-            timePoints.push(p.finish);
-        });
-    }
+   // 顯示甘特圖時間刻度
+let timePoints = [];
+
+if (results.length > 0) {
+
+    timePoints.push(results[0].start);
+
+    let previousFinish = results[0].start;
+
+    results.forEach(p => {
+
+        // 如果 CPU 有閒置時間，也加入刻度
+        if (p.start > previousFinish) {
+            timePoints.push(p.start);
+        }
+
+        timePoints.push(p.finish);
+
+        previousFinish = p.finish;
+    });
+}
+
+const totalTime = timePoints[timePoints.length - 1] - timePoints[0];
 
 timePoints.forEach(t => {
+
     const span = document.createElement("span");
+
     span.textContent = t;
+
+    const position = ((t - timePoints[0]) / totalTime) * 100;
+
+    span.style.left = position + "%";
+
     times.appendChild(span);
 });
 
