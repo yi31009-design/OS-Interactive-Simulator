@@ -105,16 +105,17 @@ button:hover {
     display: flex;
     margin-top: 8px;
     color: #aab8cc;
+    position: relative;
+    height: 20px;
 }
 
 .times span {
-    flex: 1;
-    text-align: right;
-    transform: translateX(50%);
+    position: absolute;
+    transform: translateX(-50%);
+    font-size: 14px;
 }
 
 .times span:first-child {
-    text-align: left;
     transform: none;
 }
 
@@ -615,11 +616,18 @@ function runRR() {
             timePoints.push(item.finish);
         });
 
-        timePoints.forEach(t => {
-            const span = document.createElement("span");
-            span.textContent = t;
-            times.appendChild(span);
-        });
+    const totalTime = timePoints[timePoints.length - 1] - timePoints[0];
+
+    timePoints.forEach(t => {
+        const span = document.createElement("span");
+        span.textContent = t;
+
+        const position = ((t - timePoints[0]) / totalTime) * 100;
+
+        span.style.left = position + "%";
+
+        times.appendChild(span);
+    });
     }
 
     // 顯示每個程序的結果
