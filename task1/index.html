@@ -170,6 +170,12 @@ button:hover {
     <button onclick="addProcess()">+ 新增 Process</button>
     <button onclick="runFCFS()">執行 FCFS</button>
     <button onclick="runSJF()">執行 SJF</button>
+    <p>
+    Time Quantum：
+    <input type="number" id="quantum" min="1" value="2">
+</p>
+
+<button onclick="runRR()">執行 RR</button>
 </div>
 
 <div class="panel">
@@ -444,6 +450,196 @@ function runSJF() {
     showResults(results, totalWaiting);
 }
 
+// RR 排程演算法（Round Robin）
+function runRR() {
+
+    const quantum = Number(document.getElementById("quantum").value);
+
+    if (!Number.isInteger(quantum) || quantum <= 0) {
+        alert("Time Quantum 必須是正整數！");
+        return;
+    }
+
+    const rows = document.querySelectorAll("#processTable tr");
+    let processes = [];
+
+    for (const row of rows) {
+
+        const name = row.cells[0].textContent;
+        const arrivalInput = row.querySelector(".arrival").value;
+        const burstInput = row.querySelector(".burst").value;
+
+        const arrival = Number(arrivalInput);
+        const burst = Number(burstInput);
+
+        if (
+            arrivalInput === "" ||
+            burstInput === "" ||
+            !Number.isInteger(arrival) ||
+            !Number.isInteger(burst) ||
+            arrival < 0 ||
+            burst <= 0
+        ) {
+            alert("請輸入有效的時間！");
+            return;
+        }
+
+        processes.push({
+            name,
+            arrival,
+            burst,
+            remaining: burst,
+            completion: 0
+        });
+    }
+
+    if (processes.length === 0) {
+        alert("至少需要一個 Process！");
+        return;
+    }
+
+    // 按照到達時間排序
+    processes.sort((a, b) => a.arrival - b.arrival);
+
+    let currentTime = 0;
+    let index = 0;
+    let queue = [];
+    let timeline = [];
+
+    while (index < processes.length || queue.length > 0) {
+
+        // 如果佇列是空的，等待下一個程序到達
+        if (queue.length === 0 && index < processes.length) {
+
+            if (currentTime < processes[index].arrival) {
+                timeline.push({
+                    name: "IDLE",
+                    start: currentTime,
+                    finish: processes[index].arrival
+                });
+
+                currentTime = processes[index].arrival;
+            }
+        }
+
+        // 將已經到達的程序加入佇列
+        while (
+            index < processes.length &&
+            processes[index].arrival <= currentTime
+        ) {
+            queue.push(processes[index]);
+            index++;
+        }
+
+        // 取出佇列最前面的程序
+        const p = queue.shift();
+
+        const start = currentTime;
+
+        // 每次最多執行 Quantum 時間
+        const runTime = Math.min(quantum, p.remaining);
+
+        currentTime += runTime;
+        p.remaining -= runTime;
+
+        timeline.push({
+            name: p.name,
+            start,
+            finish: currentTime
+        });
+
+        // 加入執行期間新到達的程序
+        while (
+            index < processes.length &&
+            processes[index].arrival <= currentTime
+        ) {
+            queue.push(processes[index]);
+            index++;
+        }
+
+        // 如果還沒完成，放回佇列尾端
+        if (p.remaining > 0) {
+            queue.push(p);
+        } else {
+            p.completion = currentTime;
+        }
+    }
+
+    // 計算每個程序的等待時間
+    let totalWaiting = 0;
+
+    processes.forEach(p => {
+        p.waiting = p.completion - p.arrival - p.burst;
+        totalWaiting += p.waiting;
+    });
+
+    // 顯示甘特圖
+    const gantt = document.getElementById("gantt");
+    const times = document.getElementById("times");
+    const details = document.getElementById("details");
+
+    gantt.innerHTML = "";
+    times.innerHTML = "";
+    details.innerHTML = "";
+
+    timeline.forEach(item => {
+
+        const block = document.createElement("div");
+        block.className = "block";
+        block.style.flex = item.finish - item.start;
+        block.style.background =
+            item.name === "IDLE" ? "#64748b" : "#0d9488";
+
+        block.textContent = item.name;
+        gantt.appendChild(block);
+
+    });
+
+    // 顯示時間刻度
+    if (timeline.length > 0) {
+
+        let timePoints = [timeline[0].start];
+
+        timeline.forEach(item => {
+            timePoints.push(item.finish);
+        });
+
+        timePoints.forEach(t => {
+            const span = document.createElement("span");
+            span.textContent = t;
+            times.appendChild(span);
+        });
+    }
+
+    // 顯示每個程序的結果
+    let html = `
+        <table>
+            <tr>
+                <th>Process</th>
+                <th>Completion Time</th>
+                <th>Waiting Time</th>
+            </tr>
+    `;
+
+    processes.forEach(p => {
+        html += `
+            <tr>
+                <td>${p.name}</td>
+                <td>${p.completion}</td>
+                <td>${p.waiting}</td>
+            </tr>
+        `;
+    });
+
+    html += "</table>";
+
+    details.innerHTML = html;
+
+    // 顯示平均等待時間
+    document.getElementById("average").textContent =
+        (totalWaiting / processes.length).toFixed(2);
+}
+    
 </script>
 </body>
 </html>
