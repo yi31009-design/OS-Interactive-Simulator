@@ -103,9 +103,19 @@ button:hover {
 
 .times {
     display: flex;
-    justify-content: space-between;
     margin-top: 8px;
     color: #aab8cc;
+}
+
+.times span {
+    flex: 1;
+    text-align: right;
+    transform: translateX(50%);
+}
+
+.times span:first-child {
+    text-align: left;
+    transform: none;
 }
 
 .result {
@@ -327,20 +337,21 @@ function showResults(results, totalWaiting) {
     });
 
     // 顯示甘特圖時間刻度
-    let timePoints = [results[0].start];
+    let timePoints = [];
+    
+    if (results.length > 0) {
+        timePoints.push(results[0].start);
+    
+        results.forEach(p => {
+            timePoints.push(p.finish);
+        });
+    }
 
-    results.forEach(p => {
-        if (p.start > timePoints[timePoints.length - 1]) {
-            timePoints.push(p.start);
-        }
-        timePoints.push(p.finish);
-    });
-
-    timePoints.forEach(t => {
-        const span = document.createElement("span");
-        span.textContent = t;
-        times.appendChild(span);
-    });
+timePoints.forEach(t => {
+    const span = document.createElement("span");
+    span.textContent = t;
+    times.appendChild(span);
+});
 
     // 顯示等待時間
     let html = `
