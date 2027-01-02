@@ -169,6 +169,7 @@ button:hover {
 
     <button onclick="addProcess()">+ 新增 Process</button>
     <button onclick="runFCFS()">執行 FCFS</button>
+    <button onclick="runSJF()">執行 SJF</button>
 </div>
 
 <div class="panel">
@@ -365,6 +366,82 @@ function showResults(results, totalWaiting) {
 
     document.getElementById("average").textContent =
         average.toFixed(2);
+}
+
+// SJF 排程演算法（非搶先式）
+function runSJF() {
+
+    const rows = document.querySelectorAll("#processTable tr");
+
+    let processes = [];
+
+    for (const row of rows) {
+
+        const name = row.cells[0].textContent;
+        const arrival = Number(row.querySelector(".arrival").value);
+        const burst = Number(row.querySelector(".burst").value);
+
+        if (
+            row.querySelector(".arrival").value === "" ||
+            row.querySelector(".burst").value === "" ||
+            !Number.isInteger(arrival) ||
+            !Number.isInteger(burst) ||
+            arrival < 0 ||
+            burst <= 0
+        ) {
+            alert("請輸入有效的時間！");
+            return;
+        }
+
+        processes.push({ name, arrival, burst });
+    }
+
+    let currentTime = 0;
+    let totalWaiting = 0;
+    let results = [];
+
+    while (processes.length > 0) {
+
+        // 找出已經到達的程序
+        let available = processes.filter(
+            p => p.arrival <= currentTime
+        );
+
+        // 如果沒有程序到達，就跳到下一個到達時間
+        if (available.length === 0) {
+            currentTime = Math.min(
+                ...processes.map(p => p.arrival)
+            );
+            continue;
+        }
+
+        // 選擇執行時間最短的程序
+        available.sort((a, b) =>
+            a.burst - b.burst || a.arrival - b.arrival
+        );
+
+        const p = available[0];
+
+        const start = currentTime;
+        const finish = start + p.burst;
+        const waiting = start - p.arrival;
+
+        totalWaiting += waiting;
+
+        results.push({
+            ...p,
+            start,
+            finish,
+            waiting
+        });
+
+        currentTime = finish;
+
+        // 移除已經執行完畢的程序
+        processes = processes.filter(item => item !== p);
+    }
+
+    showResults(results, totalWaiting);
 }
 
 </script>
